@@ -532,7 +532,9 @@ $('#subPick').onclick=async e=>{e.stopPropagation();const dd=$('#subDD');if(!dd.
  const a=document.createElement('button');a.innerHTML='➕ '+t('addBundle');a.onclick=()=>{dd.classList.add('hide');$('#fMany').click()};dd.appendChild(a);dd.classList.remove('hide')};
 document.addEventListener('click',e=>{if(!e.target.closest('.rel'))$('#subDD').classList.add('hide')});
 /* ================= AI ================= */
-let AI=null;async function getAI(){if(AI)return AI;try{AI=await window.claude?.use('sample')}catch(e){AI=null}if(!AI&&prefs.gkey)AI=makeGemini(prefs.gkey,prefs.gmodel||'gemini-flash-latest');return AI}
+let AI=null,SITEKEY=undefined;
+async function siteKey(){if(SITEKEY!==undefined)return SITEKEY;try{const r=await fetch('ai.json',{cache:'no-cache'});const j=r.ok?await r.json():null;SITEKEY=j&&j.k?atob(j.k):''}catch(e){SITEKEY=''}return SITEKEY}
+async function getAI(){if(AI)return AI;try{AI=await window.claude?.use('sample')}catch(e){AI=null}const k=prefs.gkey||await siteKey();if(!AI&&k)AI=makeGemini(k,prefs.gmodel||'gemini-flash-latest');return AI}
 const LN=()=>lang==='ar'?'friendly EGYPTIAN colloquial Arabic (العامية المصرية) exactly like a great Egyptian school teacher explaining in class: very simple, clear, short sentences, warm and encouraging (e.g. "طيب يا يوسف، تعالى نشوف", "خد بالك من النقطة دي", "يعني إيه كده؟"). Avoid heavy formal Arabic. Keep French/English words, examples and sentences in their original language':'simple, friendly English; keep French words and examples in French';
 function range(){if($('#scSel').value==='cur')return[page];let a=+$('#scA').value||page,b=+$('#scB').value||a;if(a>b)[a,b]=[b,a];const r=[];for(let i=a;i<=b&&r.length<8;i++)r.push(i);if(b-a>=8)toast(t('maxPages'));return r}
 $('#scSel').onchange=e=>{e.target.dataset.u=e.target.value==='rng'?1:'';$('#scRng').classList.toggle('hide',e.target.value!=='rng')};
