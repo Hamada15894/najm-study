@@ -1,0 +1,182 @@
+[
+ {
+  "id": "arabic-education",
+  "file": "books/arabic-education.pdf",
+  "cover": "books/covers/arabic-education.jpg",
+  "pages": 142,
+  "size": 55163181,
+  "icon": "📖",
+  "en": "Arabic — Education",
+  "ar": "اللغة العربية (Education)"
+ },
+ {
+  "id": "english-booklet",
+  "file": "books/english-booklet.pdf",
+  "cover": "books/covers/english-booklet.jpg",
+  "pages": 175,
+  "size": 3367932,
+  "icon": "🔤",
+  "en": "English — Booklet",
+  "ar": "كتيّب الإنجليزي"
+ },
+ {
+  "id": "english-education",
+  "file": "books/english-education.pdf",
+  "cover": "books/covers/english-education.jpg",
+  "pages": 113,
+  "size": 86710509,
+  "icon": "🔤",
+  "en": "English — Education",
+  "ar": "اللغة الإنجليزية (Education)"
+ },
+ {
+  "id": "hello-plus",
+  "file": "books/hello-plus.pdf",
+  "cover": "books/covers/hello-plus.jpg",
+  "pages": 197,
+  "size": 49889665,
+  "icon": "🔤",
+  "en": "Hello Plus — Booklet",
+  "ar": "Hello Plus (إنجليزي)"
+ },
+ {
+  "id": "francais-booklet",
+  "file": "books/francais-booklet.pdf",
+  "cover": "books/covers/francais-booklet.jpg",
+  "pages": 55,
+  "size": 2813523,
+  "icon": "🇫🇷",
+  "en": "Français — Booklet",
+  "ar": "كتيّب الفرنساوي"
+ },
+ {
+  "id": "math-book",
+  "file": "books/math-book.pdf",
+  "cover": "books/covers/math-book.jpg",
+  "pages": 584,
+  "size": 71197557,
+  "icon": "➗",
+  "en": "Math — Book",
+  "ar": "كتاب الرياضيات"
+ },
+ {
+  "id": "math-education-1",
+  "file": "books/math-education-1.pdf",
+  "cover": "books/covers/math-education-1.jpg",
+  "pages": 61,
+  "size": 72003558,
+  "icon": "➗",
+  "en": "Math — Education (1/2)",
+  "ar": "الرياضيات (Education) (1/2)"
+ },
+ {
+  "id": "math-education-2",
+  "file": "books/math-education-2.pdf",
+  "cover": "books/covers/math-education-2.jpg",
+  "pages": 61,
+  "size": 75150094,
+  "icon": "➗",
+  "en": "Math — Education (2/2)",
+  "ar": "الرياضيات (Education) (2/2)"
+ },
+ {
+  "id": "science-book-1",
+  "file": "books/science-book-1.pdf",
+  "cover": "books/covers/science-book-1.jpg",
+  "pages": 383,
+  "size": 60771020,
+  "icon": "🔬",
+  "en": "Science — Book (1/2)",
+  "ar": "كتاب العلوم (1/2)"
+ },
+ {
+  "id": "science-book-2",
+  "file": "books/science-book-2.pdf",
+  "cover": "books/covers/science-book-2.jpg",
+  "pages": 383,
+  "size": 59199737,
+  "icon": "🔬",
+  "en": "Science — Book (2/2)",
+  "ar": "كتاب العلوم (2/2)"
+ },
+ {
+  "id": "science-notebook-1",
+  "file": "books/science-notebook-1.pdf",
+  "cover": "books/covers/science-notebook-1.jpg",
+  "pages": 109,
+  "size": 55597184,
+  "icon": "🔬",
+  "en": "Science — Notebook (1/2)",
+  "ar": "كراسة العلوم (1/2)"
+ },
+ {
+  "id": "science-notebook-2",
+  "file": "books/science-notebook-2.pdf",
+  "cover": "books/covers/science-notebook-2.jpg",
+  "pages": 109,
+  "size": 57815690,
+  "icon": "🔬",
+  "en": "Science — Notebook (2/2)",
+  "ar": "كراسة العلوم (2/2)"
+ },
+ {
+  "id": "science-education",
+  "file": "books/science-education.pdf",
+  "cover": "books/covers/science-education.jpg",
+  "pages": 102,
+  "size": 28121647,
+  "icon": "🔬",
+  "en": "Science — Education",
+  "ar": "العلوم (Education)"
+ },
+ {
+  "id": "social-booklet",
+  "file": "books/social-booklet.pdf",
+  "cover": "books/covers/social-booklet.jpg",
+  "pages": 116,
+  "size": 32380240,
+  "icon": "🌍",
+  "en": "Social Studies — Booklet",
+  "ar": "كتيّب الدراسات"
+ },
+ {
+  "id": "social-education",
+  "file": "books/social-education.pdf",
+  "cover": "books/covers/social-education.jpg",
+  "pages": 110,
+  "size": 85156707,
+  "icon": "🌍",
+  "en": "Social Studies — Education",
+  "ar": "الدراسات الاجتماعية (Education)"
+ },
+ {
+  "id": "islamic-booklet",
+  "file": "books/islamic-booklet.pdf",
+  "cover": "books/covers/islamic-booklet.jpg",
+  "pages": 134,
+  "size": 39703838,
+  "icon": "🕌",
+  "en": "Islamic — Booklet",
+  "ar": "كتيّب التربية الدينية"
+ },
+ {
+  "id": "islamic-education",
+  "file": "books/islamic-education.pdf",
+  "cover": "books/covers/islamic-education.jpg",
+  "pages": 96,
+  "size": 25115045,
+  "icon": "🕌",
+  "en": "Islamic — Education",
+  "ar": "التربية الدينية (Education)"
+ },
+ {
+  "id": "ict-book",
+  "file": "books/ict-book.pdf",
+  "cover": "books/covers/ict-book.jpg",
+  "pages": 168,
+  "size": 60527820,
+  "icon": "💻",
+  "en": "ICT — Book",
+  "ar": "الحاسب الآلي ICT"
+ }
+]
