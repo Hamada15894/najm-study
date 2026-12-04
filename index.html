@@ -179,6 +179,19 @@ button,.btn{user-select:none;-webkit-user-select:none;touch-action:manipulation}
  .stage{padding:8px}
 }
 @media(display-mode:standalone){body{user-select:none;-webkit-user-select:none}.msgs,.md,.m,textarea,input{user-select:text;-webkit-user-select:text}}
+
+.jsheet{position:fixed;inset:0;background:#0009;z-index:95;display:flex;align-items:flex-end;justify-content:center}
+.jbox{background:var(--solid);border:1px solid var(--line);border-radius:22px 22px 0 0;width:min(560px,100%);max-height:82dvh;display:flex;flex-direction:column;padding:14px 14px calc(14px + env(safe-area-inset-bottom));box-shadow:var(--shadow)}
+@media(min-width:700px){.jsheet{align-items:center}.jbox{border-radius:22px}}
+.jbox .jrow{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.jbox input.jin{flex:1;min-width:0;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:11px;font-size:16px;color:inherit;outline:none}
+.jbox .jl{overflow:auto;display:flex;flex-direction:column;gap:6px;flex:1;min-height:80px}
+.jbox .jh{font-weight:700;margin:8px 2px 4px;color:var(--mut);font-size:13px}
+.jit{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--line);cursor:pointer}
+.jit:active,.jit:hover{border-color:var(--acc)}
+.jit .jp{min-width:44px;text-align:center;font-weight:800;color:var(--acc);background:var(--bg2);border-radius:8px;padding:3px 6px}
+.jit .jt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jit .jx{opacity:.6;padding:4px 8px}
 </style>
 </head>
 <body>
@@ -224,6 +237,7 @@ button,.btn{user-select:none;-webkit-user-select:none;touch-action:manipulation}
    <button class="btn" id="subPick"><i class="fa-solid fa-book-open"></i> <b id="subName" class="keep"></b> <i class="fa-solid fa-chevron-down" style="font-size:11px"></i></button>
    <div id="subDD" class="dd hide"></div>
   </div>
+  <button class="btn ic" id="jmpBtn" title="Go to / Bookmarks"><i class="fa-solid fa-bookmark"></i></button>
   <div class="botbar">
    <button class="btn ic" id="tgThumbs" title="Pages"><i class="fa-solid fa-table-cells-large"></i></button>
    <div class="nav">
@@ -432,7 +446,33 @@ $('#pNum').onchange=e=>goPage(+e.target.value);
 $('#zIn').onclick=()=>{zoom=Math.min(4,zoom+.25);draw()};$('#zOut').onclick=()=>{zoom=Math.max(.5,zoom-.25);draw()};
 $('#zFit').onclick=()=>{fitMode=fitMode==='width'?'page':'width';zoom=1;draw()};
 $('#enh').onclick=()=>{prefs.enh=!prefs.enh;savePrefs();$('#enh').classList.toggle('on',prefs.enh);draw()};
-$('#bm').onclick=()=>{const m=cur.meta.marks=cur.meta.marks||[];const i=m.indexOf(page);i>=0?m.splice(i,1):m.push(page);dbPut('subjects',cur.meta);$('#bm').textContent=i>=0?'☆':'★';markThumbs()};
+$('#bm').onclick=toggleMark;
+/* ===== quick jump: go to page / topics / labelled bookmarks ===== */
+async function loadOutline(){if(!cur)return[];if(cur.outline)return cur.outline;const out=[];try{const ol=await cur.doc.getOutline();const walk=async(items,d)=>{for(const it of items||[]){let pg=0;try{let dest=it.dest;if(typeof dest==='string')dest=await cur.doc.getDestination(dest);if(Array.isArray(dest)&&dest[0])pg=(typeof dest[0]==='object'?await cur.doc.getPageIndex(dest[0]):dest[0])+1}catch(e){}
+  if(pg&&it.title)out.push({title:String(it.title).trim(),page:pg,d});await walk(it.items,d+1)}};await walk(ol,0)}catch(e){}cur.outline=out;return out}
+function topicAt(p){const o=cur&&cur.outline;if(!o||!o.length)return'';let best='';for(const x of o){if(x.page<=p)best=x.title;else break}return best}
+function bmLabel(p){return(cur.meta.mlabels&&cur.meta.mlabels[p])||topicAt(p)||''}
+function toggleMark(){const m=cur.meta.marks=cur.meta.marks||[],i=m.indexOf(page);const ar=lang==='ar';if(i>=0){m.splice(i,1);if(cur.meta.mlabels)delete cur.meta.mlabels[page]}else{m.push(page);m.sort((a,b)=>a-b)}
+ dbPut('subjects',cur.meta);$('#bm').textContent=i>=0?'☆':'★';markThumbs();toast(i>=0?(ar?'أُزيلت العلامة':'Bookmark removed'):(ar?'⭐ تمت إضافة علامة للصفحة '+page:'⭐ Bookmarked page '+page),1600)}
+async function openJump(){if(!cur)return;const ar=lang==='ar',o=document.createElement('div');o.className='jsheet';
+ o.innerHTML=`<div class="jbox"><div class="jrow"><input class="jin" id="jq" inputmode="search" placeholder="${ar?'رقم الصفحة أو ابحث عن موضوع…':'Page number or search a topic…'}"><button class="btn" id="jgo"><i class="fa-solid fa-arrow-left"></i> ${ar?'اذهب':'Go'}</button><button class="btn ic" id="jx">✕</button></div>
+ <div class="jrow"><button class="btn" id="jbm" style="flex:1"><i class="fa-solid fa-star"></i> ${ar?'علّم هذه الصفحة':'Bookmark this page'} (${page})</button><button class="btn" id="jlast">${ar?'آخر موضع':'Last spot'}</button></div><div class="jl" id="jl"></div></div>`;
+ document.body.appendChild(o);const L=o.querySelector('#jl'),q=o.querySelector('#jq'),close=()=>o.remove();o.onclick=e=>{if(e.target===o)close()};o.querySelector('#jx').onclick=close;
+ const go=n=>{close();goPage(n)};
+ const render=async()=>{const s=q.value.trim(),num=/^\d+$/.test(s)?+s:0,marks=cur.meta.marks||[],ol=await loadOutline();let html='';
+  if(num)html+=`<div class="jit" data-p="${Math.min(num,cur.meta.pages)}"><span class="jp">${Math.min(num,cur.meta.pages)}</span><span class="jt">${ar?'اذهب إلى الصفحة':'Go to page'} ${Math.min(num,cur.meta.pages)}</span></div>`;
+  const f=x=>!s||num||x.toLowerCase().includes(s.toLowerCase());
+  const mk=marks.filter(p=>f(bmLabel(p)+' '+p));if(mk.length){html+=`<div class="jh">⭐ ${ar?'علاماتي':'My bookmarks'}</div>`+mk.map(p=>`<div class="jit" data-p="${p}"><span class="jp">${p}</span><span class="jt">${bmLabel(p)||(ar?'صفحة '+p:'Page '+p)}</span><span class="jx" data-ren="${p}">✎</span><span class="jx" data-del="${p}">✕</span></div>`).join('')}
+  const tp=ol.filter(x=>f(x.title));if(tp.length)html+=`<div class="jh">📚 ${ar?'المواضيع':'Topics'}</div>`+tp.slice(0,200).map(x=>`<div class="jit" data-p="${x.page}"><span class="jp">${x.page}</span><span class="jt" style="padding-inline-start:${Math.min(x.d,3)*12}px">${x.title.replace(/</g,'&lt;')}</span></div>`).join('');
+  if(!html)html=`<p style="color:var(--mut);padding:10px">${ol.length?(ar?'لا نتائج':'No results'):(ar?'هذا الكتاب بدون فهرس مواضيع. اكتب رقم الصفحة، أو علّم الصفحات المهمة بالنجمة ⭐ لتعود لها بسرعة.':'This book has no topic index. Type a page number or bookmark pages with ⭐.')}</p>`;
+  L.innerHTML=html;L.querySelectorAll('.jit').forEach(el=>el.onclick=e=>{const d=e.target.closest('[data-del]'),r=e.target.closest('[data-ren]');
+   if(d){const p=+d.dataset.del;cur.meta.marks=cur.meta.marks.filter(x=>x!==p);if(cur.meta.mlabels)delete cur.meta.mlabels[p];dbPut('subjects',cur.meta);markThumbs();$('#bm').textContent=cur.meta.marks.includes(page)?'★':'☆';render();return}
+   if(r){const p=+r.dataset.ren,v=prompt(ar?'اسم العلامة':'Bookmark name',bmLabel(p));if(v!==null){(cur.meta.mlabels=cur.meta.mlabels||{})[p]=v.trim();dbPut('subjects',cur.meta);render()}return}go(+el.dataset.p)})};
+ q.oninput=render;q.onkeydown=e=>{if(e.key==='Enter'){const n=+q.value.trim();if(n)go(Math.min(n,cur.meta.pages));else L.querySelector('.jit')?.click()}};o.querySelector('#jgo').onclick=()=>q.onkeydown({key:'Enter'});
+ o.querySelector('#jbm').onclick=()=>{if(!(cur.meta.marks||[]).includes(page))toggleMark();render()};o.querySelector('#jlast').onclick=()=>go(cur.meta.last||1);
+ render();setTimeout(()=>q.focus(),50)}
+$('#jmpBtn').onclick=openJump;
+
 $('#tgThumbs').onclick=()=>$('#thumbs').classList.toggle('hide');$('#tgPanel').onclick=()=>$('#pnl').classList.toggle('hide');
 $('#rHome').onclick=()=>{stopSpeak();show('home');renderHome()};
 $('#stage').addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();zoom=Math.max(.5,Math.min(4,zoom+(e.deltaY<0?.15:-.15)));clearTimeout(wheel_t);wheel_t=setTimeout(draw,150);$('#zTxt').textContent=Math.round(zoom*100)+'%';$('#cv').style.width=parseFloat($('#cv').style.width)*(1+(e.deltaY<0?.1:-.1))+'px';$('#cv').style.height='auto'}},{passive:false});let wheel_t;
@@ -452,7 +492,7 @@ let AI=null;async function getAI(){if(AI)return AI;try{AI=await window.claude?.u
 const LN=()=>lang==='ar'?'friendly EGYPTIAN colloquial Arabic (العامية المصرية) exactly like a great Egyptian school teacher explaining in class: very simple, clear, short sentences, warm and encouraging (e.g. "طيب يا يوسف، تعالى نشوف", "خد بالك من النقطة دي", "يعني إيه كده؟"). Avoid heavy formal Arabic. Keep French/English words, examples and sentences in their original language':'simple, friendly English; keep French words and examples in French';
 function range(){if($('#scSel').value==='cur')return[page];let a=+$('#scA').value||page,b=+$('#scB').value||a;if(a>b)[a,b]=[b,a];const r=[];for(let i=a;i<=b&&r.length<8;i++)r.push(i);if(b-a>=8)toast(t('maxPages'));return r}
 $('#scSel').onchange=e=>{e.target.dataset.u=e.target.value==='rng'?1:'';$('#scRng').classList.toggle('hide',e.target.value!=='rng')};
-async function pageBlobs(nums){const out=[];for(const n of nums){const pg=await cur.doc.getPage(n);const cv=document.createElement('canvas');await paint(pg,cv,1100,{dpr:1,ss:1,enh:prefs.enh,maxPix:2.5e6});out.push(await new Promise(r=>cv.toBlob(r,'image/jpeg',.82)))}return out}
+async function pageBlobs(nums){const out=[];for(const n of nums){const pg=await cur.doc.getPage(n);const cv=document.createElement('canvas');await paint(pg,cv,1000,{dpr:1,ss:1,enh:prefs.enh,maxPix:1.6e6});out.push(await new Promise(r=>cv.toBlob(r,'image/jpeg',.78)))}return out}
 function sys(nums){const book=(cur&&nums&&nums.length)?` The attached images are pages ${nums.join(', ')} of the school book "${sname(cur.meta)}". They may be scanned or low quality — read them carefully. Base your answer on the pages and never invent content that is not on them.`:' No book pages are attached: explain the topic from general knowledge for the Egyptian preparatory-school curriculum, simply and accurately.';
  return `You are "Najm" (نجم), a patient, encouraging private tutor for a middle-school student (about 12 years old, Egyptian, first year of preparatory school). Reply in ${LN()}.`+book}
 async function ai(prompt,{nums,json,onText,history,noImg}={}){const s=await getAI();if(!s){if(window.claude)toast(t('noAI'),4000);else openKeyDialog();return null}
@@ -516,7 +556,7 @@ if(window.speechSynthesis){loadVoices();speechSynthesis.onvoiceschanged=loadVoic
 function bindVsel(s){s.onchange=()=>{prefs.voice=s.value;savePrefs();fillVsel();speak(lang==='ar'?'طيب يا بطل، تعالى نشوف الدرس مع بعض.':'Okay champ, let us look at the lesson.')}}
 $$('.vsel').forEach(bindVsel);
 function pickAr(){const v=prefs.voice||'auto';if(v.startsWith('b:'))return VOICES.find(x=>x.name===v.slice(2))||arVoices()[0];return arVoices()[0]}
-function speak(txt){stopSpeak();const clean=String(txt).replace(/[#*•_`]/g,' ').replace(/^\s*-\s+/gm,'').replace(/\s+/g,' ').trim();if(!clean)return;
+function speak(txt,add){if(!add)stopSpeak();const clean=String(txt).replace(/[#*•_`]/g,' ').replace(/^\s*-\s+/gm,'').replace(/\s+/g,' ').trim();if(!clean)return;
  const ar=pickAr(),useClaude=prefs.voice==='claude'||(!ar&&TTS);
  if(useClaude&&TTS){TTS.speak(clean.slice(0,1900),{language:/[؀-ۿ]/.test(clean)?'ar':'en'}).catch(()=>{});return}
  if(!window.speechSynthesis)return;const fl=(cur&&/engl|hello/i.test(sname(cur.meta)))?'en':'fr',fv=otherVoice(fl);
@@ -559,25 +599,36 @@ $('#bBack').onclick=()=>{stopSpeak();anim++;show(fromReader&&cur?'reader':'home'
 addEventListener('resize',()=>{if(!$('#board').classList.contains('hide'))sizeBoard()});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function wrap(txt,maxW,font){bx.font=font;const words=txt.split(/\s+/),lines=[];let l='';for(const w of words){const n=l?l+' '+w:w;if(bx.measureText(n).width>maxW&&l){lines.push(l);l=w}else l=n}if(l)lines.push(l);return lines}
-async function write(o,my){const full=o.txt;o.txt='';ops.push(o);const step=Math.max(1,Math.ceil(full.length/(12+(prefs.bspd||3)*12)));for(let i=step;i<full.length+step;i+=step){if(my!==anim)return false;o.txt=full.slice(0,i);redraw();await sleep(Math.round(84/(prefs.bspd||3)))}o.txt=full;redraw();return true}
-async function boardExplain(spec){const my=++anim;if(ops.hint){ops=[];ops.hint=false}else if(ops.length){cy=Math.max(cy,Math.max(...ops.map(o=>(o.y||0)+(o.h||60)))+30)}
- const rtl0=lang==='ar',M=40,W=BW;if(spec.speech)speak(spec.speech);
- const grow=y=>{if(y>BH-120){sizeBoard(BH+700)}};
- if(spec.title){const rtl=/[؀-ۿ]/.test(spec.title);grow(cy+120);const o={t:'text',x:rtl?W-M:M,y:cy,txt:spec.title,c:PAL.purple,sz:42,rtl};if(!await write(o,my))return;bx.font=fontFor(42,spec.title);const w=Math.min(W-2*M,bx.measureText(spec.title).width);ops.push({t:'line',x:rtl?W-M-w:M,y:cy+62,w,c:PAL.purple});redraw();cy+=84}
- let prevBox=null;
- for(const it of spec.items||[]){if(my!==anim)return;const c=PAL[it.color]||PAL.blue,txt=String(it.text||''),rtl=/[؀-ۿ]/.test(txt);grow(cy+160);
-  if(it.type==='box'){const sz=28,font=fontFor(sz,txt),lines=wrap(txt,Math.min(W-2*M-40,520),font),lh=sz+14;bx.font=font;const tw=Math.max(...lines.map(l=>bx.measureText(l).width)),bw=tw+44,bh=lines.length*lh+22,bxX=(W-bw)/2;
-   if(prevBox){ops.push({t:'arrow',x:W/2,y:prevBox,y2:cy+4,c:'#475569'});redraw();await sleep(150)}
-   ops.push({t:'box',x:bxX,y:cy+4,w:bw,h:bh,c});redraw();let yy=cy+16;for(const l of lines){if(!await write({t:'text',x:rtl?bxX+bw-22:bxX+22,y:yy,txt:l,c,sz,rtl},my))return;yy+=lh}cy+=bh+44;prevBox=cy-36}
-  else{prevBox=null;if(it.type==='icon'){ops.push({t:'emoji',x:W/2,y:cy,txt:txt,sz:64});redraw();cy+=90;await sleep(250);continue}
-   if(it.type==='divider'){ops.push({t:'line',x:M,y:cy+10,w:W-2*M,c:'#cbd5e1'});redraw();cy+=34;continue}
-   const sz=it.type==='note'?28:30,font=fontFor(sz,txt),pre=it.type==='note'?'★ ':'• ',lines=wrap(pre+txt,W-2*M-10,font),lh=sz+16,col=it.type==='note'?PAL.red:c;
-   for(const l of lines){if(!await write({t:'text',x:rtl?W-M:M,y:cy,txt:l,c:col,sz,rtl},my))return;cy+=lh}cy+=10}}
- grow(cy+80);$('#bwrap').scrollTo({top:Math.max(0,cy-$('#bwrap').clientHeight+120),behavior:'smooth'})}
+async function write(o,my){const full=o.txt;o.txt='';ops.push(o);const cps=10+(prefs.bspd||3)*9,t0=performance.now();let n=0;while(n<full.length){if(my!==anim)return false;await new Promise(r=>requestAnimationFrame(r));const k=Math.min(full.length,Math.ceil((performance.now()-t0)/1000*cps));if(k!==n){n=k;o.txt=full.slice(0,n);redraw()}}o.txt=full;redraw();return true}
+let bst={prev:null};
+function growB(y){if(y>BH-120)sizeBoard(BH+700)}
+function boardReset(){ops=[];ops.hint=false;cy=40;bst.prev=null;sizeBoard();redraw()}
+async function boardTitle(title,my){const rtl=/[؀-ۿ]/.test(title);growB(cy+120);const o={t:'text',x:rtl?BW-40:40,y:cy,txt:title,c:PAL.purple,sz:42,rtl};if(!await write(o,my))return false;bx.font=fontFor(42,title);const w=Math.min(BW-80,bx.measureText(title).width);ops.push({t:'line',x:rtl?BW-40-w:40,y:cy+62,w,c:PAL.purple});redraw();cy+=84;return true}
+async function boardItem(it,my){const W=BW,M=40,c=PAL[it.color]||PAL.blue,txt=String(it.text||''),rtl=/[؀-ۿ]/.test(txt);growB(cy+160);
+ if(it.type==='box'){const sz=28,font=fontFor(sz,txt),lines=wrap(txt,Math.min(W-2*M-40,520),font),lh=sz+14;bx.font=font;const tw=Math.max(...lines.map(l=>bx.measureText(l).width)),bw=tw+44,bh=lines.length*lh+22,bxX=(W-bw)/2;
+  if(bst.prev){ops.push({t:'arrow',x:W/2,y:bst.prev,y2:cy+4,c:'#475569'});redraw()}
+  ops.push({t:'box',x:bxX,y:cy+4,w:bw,h:bh,c});redraw();let yy=cy+16;for(const l of lines){if(!await write({t:'text',x:rtl?bxX+bw-22:bxX+22,y:yy,txt:l,c,sz,rtl},my))return false;yy+=lh}cy+=bh+44;bst.prev=cy-36;return true}
+ bst.prev=null;
+ if(it.type==='icon'){ops.push({t:'emoji',x:W/2,y:cy,txt:txt,sz:64});redraw();cy+=90;return true}
+ if(it.type==='divider'){ops.push({t:'line',x:M,y:cy+10,w:W-2*M,c:'#cbd5e1'});redraw();cy+=34;return true}
+ const sz=it.type==='note'?28:30,font=fontFor(sz,txt),pre=it.type==='note'?'★ ':'• ',lines=wrap(pre+txt,W-2*M-10,font),lh=sz+16,col=it.type==='note'?PAL.red:c;
+ for(const l of lines){if(!await write({t:'text',x:rtl?W-M:M,y:cy,txt:l,c:col,sz,rtl},my))return false;cy+=lh}cy+=10;return true}
+function scrollB(){$('#bwrap').scrollTo({top:Math.max(0,cy-$('#bwrap').clientHeight+120),behavior:'smooth'})}
+/* line protocol: T: title | S: spoken sentence | X|color: bullet | B|color: box | N: note | I: emoji | D: divider */
+function parseBL(line){line=line.replace(/^[\s*\-•`]+/,'').trim();const m=line.match(/^(T|S|X|B|N|I|D)(?:\|(\w+))?\s*:?\s*(.*)$/s);if(!m)return null;const k=m[1],col=m[2]&&PAL[m[2]]?m[2]:'blue',tx=m[3].trim();
+ if(k==='T')return{k:'title',text:tx};if(k==='S')return tx?{k:'say',text:tx}:null;if(k==='D')return{k:'item',it:{type:'divider'}};if(!tx)return null;
+ return{k:'item',it:{type:{X:'text',B:'box',N:'note',I:'icon'}[k],text:tx,color:k==='N'?'red':col}}}
 async function boardAsk(q,nums){q=q.trim();if(!q)return;$('#bAsk').value='';$('#bGo').disabled=true;toast(t('reading'),0);
- const prompt=`The student asks: "${q}". Explain it on a whiteboard like a great teacher drawing live. Return ONLY JSON: {"speech":"what the teacher says out loud while drawing: 5-9 short natural sentences, in the required spoken style, easy to follow when heard (no lists, no symbols, no markdown)","title":"short board title","items":[...]} where items (8-14 max) are objects {"type":"text|box|note|icon|divider","text":"...","color":"blue|red|green|purple|orange|black"}. Use "box" for steps of a process or key examples (consecutive boxes get connected by arrows), "text" for bullet points (very short), "note" for a warning/tip, "icon" with ONE emoji as text for a visual cue. Keep each text under 12 words. Board text in the required language; French words stay in French.`;
- const r=await ai(prompt,{nums,json:true,noImg:!nums});$('#bGo').disabled=false;if(r)document.querySelector('.toast')?.remove();
- if(r&&typeof r==='object'&&Array.isArray(r.items))await boardExplain(r);else if(r)toast(t('aiErr'),5000)}
+ const my=++anim;stopSpeak();boardReset();let first=true,done=false,sayFirst=true;const Q=[];let wake=null;const push=x=>{Q.push(x);wake&&wake()};
+ const worker=(async()=>{for(;;){while(!Q.length){if(done)return;await new Promise(r=>wake=r)}const x=Q.shift();if(my!==anim)return;
+   if(x.k==='say'){speak(x.text,true)}else if(x.k==='title'){if(!await boardTitle(x.text,my))return}else{if(!await boardItem(x.it,my))return}scrollB()}})();
+ const prompt=`The student asks: "${q}". Explain it like a great teacher drawing live on a whiteboard while talking. Output ONLY plain lines, one per line, no markdown, no JSON, in this exact order: first "T: short board title", then alternate: one "S: " line (what you say out loud, ONE short natural sentence in the required spoken style, no symbols) followed by one drawing line for it. Drawing lines: "X|blue: very short bullet" , "B|green: step or key example in a box" (consecutive B lines get arrows), "N|red: warning or tip", "I: ONE emoji", "D:" divider. Colors: blue red green purple orange black. Total 6-10 S lines and 6-10 drawing lines. Each drawn text under 10 words, in the required language (French words stay French). Start immediately with the T line.`;
+ let buf='',got=0;const feed=(all)=>{const ls=all.split('\n');const keep=done?ls.length:ls.length-1;while(got<keep){const p=parseBL(ls[got++]||'');if(p){if(first){first=false;document.querySelector('.toast')?.remove()}push(p)}}};
+ const r=await ai(prompt,{nums,noImg:!nums,onText:txt=>{buf=txt;feed(buf)},max:1500});
+ $('#bGo').disabled=false;
+ if(r!==null&&r!==undefined){done=true;feed(String(r)+'\n')}else{done=true;wake&&wake()}
+ if(first&&r!=null)toast(t('aiErr'),5000);else if(r!=null)document.querySelector('.toast')?.remove();
+ await worker}
 $('#bGo').onclick=()=>boardAsk($('#bAsk').value,fromReader&&cur?[page]:null);$('#bAsk').onkeydown=e=>{if(e.key==='Enter')$('#bGo').click()};
 function boardFromPage(){fromReader=true;show('board');requestAnimationFrame(async()=>{sizeBoard();await boardAsk(lang==='ar'?'اشرح هذه الصفحة بالتفصيل وبطريقة بسيطة':'Explain this page simply and clearly',[page])})}
 
@@ -639,24 +690,26 @@ async function loadRemote(){try{const r=await fetch('books/books.json',{cache:'n
  return man.length}catch(e){console.warn('no hosted library',e);return 0}}
 function gErr(code,message){return{code,message}}
 function makeGemini(key,model){
- const MODELS=[model,'gemini-2.5-flash','gemini-2.5-flash-lite','gemini-flash-lite-latest'].filter((m,i,a)=>m&&a.indexOf(m)===i);
+ const MODELS=[(model&&model!=='gemini-flash-latest')?model:'gemini-2.5-flash','gemini-2.5-flash-lite','gemini-flash-latest','gemini-2.0-flash'].filter((m,i,a)=>m&&a.indexOf(m)===i);
  const baseOf=m=>'https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(m);
  const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.readAsDataURL(b)});
  async function contents(input,o){const ms=typeof input==='string'?[{role:'user',content:input}]:input,out=[];
   for(let i=0;i<ms.length;i++){const parts=[{text:ms[i].content}];if(i===ms.length-1&&o.images?.length)for(const b of o.images)parts.push({inline_data:{mime_type:'image/jpeg',data:await b64(b)}});out.push({role:ms[i].role==='assistant'?'model':'user',parts})}return out}
- const pick=j=>(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');
- async function call(input,o,json){const body={contents:await contents(input,o),generationConfig:{temperature:.6}};if(json)body.generationConfig.responseMimeType='application/json';
+ const noThink={};const pick=j=>(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');
+ async function call(input,o,json){const body={contents:await contents(input,o),generationConfig:{temperature:.5,maxOutputTokens:o.max||4096}};if(json)body.generationConfig.responseMimeType='application/json';
   const stream=!!o.onText&&!json,payload=JSON.stringify(body);let last=null;
   for(let mi=0;mi<MODELS.length;mi++)for(let k=0;k<2;k++){
-   let res;try{res=await fetch(baseOf(MODELS[mi])+(stream?':streamGenerateContent?alt=sse':':generateContent'),{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':String(key).trim()},body:payload})}catch(e){last=gErr('network',String(e));await sleep(700);continue}
+   let res;try{const bd=JSON.parse(payload);if(/2\.5-flash(?!-lite)/.test(MODELS[mi])&&!noThink[MODELS[mi]])bd.generationConfig.thinkingConfig={thinkingBudget:0};res=await fetch(baseOf(MODELS[mi])+(stream?':streamGenerateContent?alt=sse':':generateContent'),{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':String(key).trim()},body:JSON.stringify(bd)})}catch(e){last=gErr('network',String(e));await sleep(500);continue}
    if(res.ok){if(!stream)return pick(await res.json());
     const rd=res.body.getReader(),dec=new TextDecoder();let buf='',acc='';
     for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let q;while((q=buf.indexOf('\n'))>=0){const line=buf.slice(0,q).trim();buf=buf.slice(q+1);if(line.startsWith('data:')){try{acc+=pick(JSON.parse(line.slice(5)));o.onText({text:acc})}catch(e){}}}}
     return acc}
    const st=res.status;let m='';try{m=(await res.json()).error?.message||''}catch(e){}
    if(st===401||st===403||(st===400&&/api key|API_KEY/i.test(m)))throw gErr('bad_key',m);
+   if(st===400&&/thinking/i.test(m)&&!noThink[MODELS[mi]]){noThink[MODELS[mi]]=1;k--;continue}
+   if(st===404||st===400){last=gErr('http_'+st,m);break}
    last=gErr(st===429||st>=500?'busy':'http_'+st,m);
-   if(st===429||st>=500){if(k===0){await sleep(900+mi*400);continue}}
+   if(st===429||st>=500){if(k===0&&st===429){await sleep(1200);continue}}
    break}
   throw last||gErr('busy','')}
  const s=async(input,o={})=>({text:await call(input,o,false)});
