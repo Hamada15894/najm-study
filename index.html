@@ -192,6 +192,21 @@ button,.btn{user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .jit .jp{min-width:44px;text-align:center;font-weight:800;color:var(--acc);background:var(--bg2);border-radius:8px;padding:3px 6px}
 .jit .jt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .jit .jx{opacity:.6;padding:4px 8px}
+
+#reader.focus .top,#reader.focus .thumbs,#reader.focus .pnl{display:none!important}
+#reader.focus .main{padding:0!important}
+#reader.focus .stage{padding:4px!important;background:#05070f;cursor:zoom-out}
+#reader.focus .stage .pg{box-shadow:0 0 0 #0000;border-radius:2px}
+#reader.focus .spin{background:transparent;font-size:0}
+.stage .pg canvas{cursor:zoom-in}
+#fsBar{position:fixed;z-index:120;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));display:none;align-items:center;gap:6px;padding:8px 10px;border-radius:999px;background:#0b1226d9;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid #ffffff26;box-shadow:0 10px 40px #000a;color:#fff;transition:opacity .25s,transform .25s;direction:ltr}
+#reader.focus ~ #fsBar,#fsBar.on{display:flex}
+#fsBar.off{opacity:0;pointer-events:none;transform:translateX(-50%) translateY(14px)}
+#fsBar button{background:#ffffff14;border:1px solid #ffffff1f;color:#fff;border-radius:50%;width:42px;height:42px;font-size:17px;display:grid;place-items:center;cursor:pointer}
+#fsBar button:active{background:var(--acc)}
+#fsBar .fsn{min-width:76px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+#fsBar .fsx{background:#ef4444aa}
+@media(max-width:420px){#fsBar{gap:4px;padding:6px 8px}#fsBar button{width:38px;height:38px}#fsBar .fsn{min-width:62px}}
 </style>
 </head>
 <body>
@@ -281,6 +296,7 @@ button,.btn{user-select:none;-webkit-user-select:none;touch-action:manipulation}
   </aside>
  </div>
 </section>
+<div id="fsBar" class="off"><button class="fsx" id="fsX" title="Esc"><i class="fa-solid fa-compress"></i></button><button id="fsOut">−</button><button id="fsPrev"><i class="fa-solid fa-chevron-left"></i></button><span class="fsn" id="fsN"></span><button id="fsNext"><i class="fa-solid fa-chevron-right"></i></button><button id="fsIn">+</button><button id="fsBm">☆</button></div>
 
 <!-- BOARD -->
 <section id="board" class="view hide">
@@ -430,12 +446,12 @@ function buildThumbs(){const box=$('#thumbs');box.innerHTML='';thumbObs?.disconn
  markThumbs()}
 function markThumbs(){$$('.th').forEach(el=>{const n=+el.dataset.n;el.classList.toggle('cur',n===page);el.querySelector('.st').textContent=cur.meta.marks?.includes(n)?'⭐':''})}
 async function goPage(n){n=Math.max(1,Math.min(cur.meta.pages,n|0||1));page=n;$('#pNum').value=n;cur.meta.last=n;dbPut('subjects',cur.meta);
- $('#bm').textContent=cur.meta.marks?.includes(n)?'★':'☆';markThumbs();$$('.th.cur')[0]?.scrollIntoView({block:'nearest'});
+ $('#bm').textContent=cur.meta.marks?.includes(n)?'★':'☆';markThumbs();fsUpd();$$('.th.cur')[0]?.scrollIntoView({block:'nearest'});
  if(!$('#scSel').dataset.u){$('#scA').value=n;$('#scB').value=Math.min(cur.meta.pages,n+2)}
  await draw()}
 async function draw(){const tok=++rtok;if(!cur)return;paint.task?.cancel?.();$('#spin').classList.remove('hide');
  try{const pg=await cur.doc.getPage(page);if(tok!==rtok)return;const st=$('#stage');const v1=pg.getViewport({scale:1});
-  const aw=st.clientWidth-32,ah=st.clientHeight-32;const fit=fitMode==='page'?Math.min(aw/v1.width,ah/v1.height):Math.min(aw/v1.width,(aw*1.6)/v1.width);
+  const fp=$('#reader').classList.contains('focus')?10:32,aw=st.clientWidth-fp,ah=st.clientHeight-fp;const fit=fitMode==='page'?Math.min(aw/v1.width,ah/v1.height):Math.min(aw/v1.width,(aw*1.6)/v1.width);
   const cssW=v1.width*fit*zoom;const dpr=Math.min(window.devicePixelRatio||1,3);
   const cv=document.createElement('canvas');await paint(pg,cv,cssW,{dpr,ss:1.6,enh:prefs.enh});if(tok!==rtok)return;
   const real=$('#cv');real.width=cv.width;real.height=cv.height;real.getContext('2d').drawImage(cv,0,0);real.style.width=cssW+'px';real.style.height=(cssW*cv.height/cv.width)+'px';
@@ -453,7 +469,7 @@ async function loadOutline(){if(!cur)return[];if(cur.outline)return cur.outline;
 function topicAt(p){const o=cur&&cur.outline;if(!o||!o.length)return'';let best='';for(const x of o){if(x.page<=p)best=x.title;else break}return best}
 function bmLabel(p){return(cur.meta.mlabels&&cur.meta.mlabels[p])||topicAt(p)||''}
 function toggleMark(){const m=cur.meta.marks=cur.meta.marks||[],i=m.indexOf(page);const ar=lang==='ar';if(i>=0){m.splice(i,1);if(cur.meta.mlabels)delete cur.meta.mlabels[page]}else{m.push(page);m.sort((a,b)=>a-b)}
- dbPut('subjects',cur.meta);$('#bm').textContent=i>=0?'☆':'★';markThumbs();toast(i>=0?(ar?'أُزيلت العلامة':'Bookmark removed'):(ar?'⭐ تمت إضافة علامة للصفحة '+page:'⭐ Bookmarked page '+page),1600)}
+ dbPut('subjects',cur.meta);$('#bm').textContent=i>=0?'☆':'★';markThumbs();fsUpd();toast(i>=0?(ar?'أُزيلت العلامة':'Bookmark removed'):(ar?'⭐ تمت إضافة علامة للصفحة '+page:'⭐ Bookmarked page '+page),1600)}
 async function openJump(){if(!cur)return;const ar=lang==='ar',o=document.createElement('div');o.className='jsheet';
  o.innerHTML=`<div class="jbox"><div class="jrow"><input class="jin" id="jq" inputmode="search" placeholder="${ar?'رقم الصفحة أو ابحث عن موضوع…':'Page number or search a topic…'}"><button class="btn" id="jgo"><i class="fa-solid fa-arrow-left"></i> ${ar?'اذهب':'Go'}</button><button class="btn ic" id="jx">✕</button></div>
  <div class="jrow"><button class="btn" id="jbm" style="flex:1"><i class="fa-solid fa-star"></i> ${ar?'علّم هذه الصفحة':'Bookmark this page'} (${page})</button><button class="btn" id="jlast">${ar?'آخر موضع':'Last spot'}</button></div><div class="jl" id="jl"></div></div>`;
@@ -472,6 +488,34 @@ async function openJump(){if(!cur)return;const ar=lang==='ar',o=document.createE
  o.querySelector('#jbm').onclick=()=>{if(!(cur.meta.marks||[]).includes(page))toggleMark();render()};o.querySelector('#jlast').onclick=()=>go(cur.meta.last||1);
  render();setTimeout(()=>q.focus(),50)}
 $('#jmpBtn').onclick=openJump;
+/* ===== immersive reading: tap the page to fill the screen ===== */
+let fsT=null,fsHinted=false;
+const inFocus=()=>$('#reader').classList.contains('focus');
+function fsUpd(){const n=$('#fsN');if(!n||!cur)return;n.textContent=page+' / '+cur.meta.pages;$('#fsBm').textContent=cur.meta.marks?.includes(page)?'★':'☆'}
+function fsShow(){const b=$('#fsBar');b.classList.remove('off');clearTimeout(fsT);fsT=setTimeout(()=>b.classList.add('off'),2800)}
+function enterFocus(){if(!cur||inFocus())return;$('#reader').classList.add('focus');$('#thumbs').classList.add('hide');if(innerWidth<=820)$('#pnl').classList.add('hide');fsUpd();fsShow();
+ try{history.pushState({fs:1},'')}catch(e){}
+ try{const el=document.documentElement;if(el.requestFullscreen&&!document.fullscreenElement)el.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(e){}
+ zoom=1;fitMode='page';requestAnimationFrame(()=>requestAnimationFrame(draw));
+ if(!fsHinted){fsHinted=true;const ar=lang==='ar';toast(ar?'اضغط على الجانبين للتقليب • الوسط للأزرار • Esc للخروج':'Tap the sides to turn pages • middle for controls • Esc to exit',3500)}}
+function exitFocus(fromPop){if(!inFocus())return;$('#reader').classList.remove('focus');clearTimeout(fsT);$('#fsBar').classList.add('off');
+ try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}
+ if(!fromPop&&history.state&&history.state.fs){try{history.back()}catch(e){}}
+ zoom=1;requestAnimationFrame(()=>requestAnimationFrame(draw))}
+addEventListener('popstate',()=>{if(inFocus())exitFocus(true)});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&inFocus())exitFocus()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&inFocus())exitFocus();else if((e.key==='f'||e.key==='F')&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)&&!$('#reader').classList.contains('hide')&&cur)inFocus()?exitFocus():enterFocus()});
+let pd=null;const stg=$('#stage');
+stg.addEventListener('pointerdown',e=>{pd={x:e.clientX,y:e.clientY,t:Date.now()}});
+stg.addEventListener('pointerup',e=>{if(!pd)return;const mv=Math.hypot(e.clientX-pd.x,e.clientY-pd.y),dt=Date.now()-pd.t;pd=null;if(mv>8||dt>600)return;
+ if(!inFocus()){if(e.target.closest('#cv'))enterFocus();return}
+ const r=stg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,rtl=lang==='ar';
+ if(zoom<=1.01&&x<.25)goPage(page+(rtl?1:-1));else if(zoom<=1.01&&x>.75)goPage(page+(rtl?-1:1));else fsShow()});
+stg.addEventListener('dblclick',e=>{if(!inFocus())return;zoom=zoom>1.01?1:2;draw();fsShow()});
+stg.addEventListener('mousemove',()=>{if(inFocus())fsShow()});
+$('#fsX').onclick=()=>exitFocus();$('#fsPrev').onclick=()=>{goPage(page-1);fsShow()};$('#fsNext').onclick=()=>{goPage(page+1);fsShow()};
+$('#fsIn').onclick=()=>{zoom=Math.min(4,zoom+.25);draw();fsShow()};$('#fsOut').onclick=()=>{zoom=Math.max(.5,zoom-.25);draw();fsShow()};$('#fsBm').onclick=()=>{toggleMark();fsShow()};
+
 
 $('#tgThumbs').onclick=()=>$('#thumbs').classList.toggle('hide');$('#tgPanel').onclick=()=>$('#pnl').classList.toggle('hide');
 $('#rHome').onclick=()=>{stopSpeak();show('home');renderHome()};
