@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#070d22">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="نوت هاب"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" type="image/png" href="icons/icon-192.png">
 <title>نوت هاب — NoteHub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Caveat:wght@500;700&family=Aref+Ruqaa:wght@400;700&display=swap" rel="stylesheet">
@@ -40,7 +45,7 @@ input,select,textarea{font:inherit;color:inherit}
 .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}
 .sp{flex:1}
 /* home */
-#home{overflow:auto}
+#home{overflow:hidden}
 .wrap{position:relative;max-width:1200px;margin:0 auto;padding:20px 18px 60px;width:100%}
 .hero{display:flex;align-items:center;gap:22px;background:var(--hero);backdrop-filter:blur(14px);box-shadow:var(--shadow);border:1px solid var(--line);border-radius:26px;padding:26px;margin-bottom:22px;flex-wrap:wrap}
 .hero h1{margin:0 0 6px;font-size:clamp(22px,4vw,34px);font-weight:800}
@@ -147,6 +152,33 @@ h2.sec{font-size:20px;margin:6px 0 14px}
  .thumbs{position:absolute;z-index:11;inset-block:0;inset-inline-start:0;width:120px;box-shadow:0 0 30px #000}
  .logo span.t{display:none}
 }
+
+/* ===== app shell, mobile, PWA ===== */
+html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}#app{height:100vh;height:100dvh}
+.scroller{flex:1;overflow:auto;position:relative;-webkit-overflow-scrolling:touch}
+.top{padding-top:calc(10px + env(safe-area-inset-top))}
+.botbar,.more{display:contents}.moreBtn{display:none}
+button,.btn{user-select:none;-webkit-user-select:none;touch-action:manipulation}
+@media(max-width:700px){
+ .top{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--solid);flex-wrap:nowrap;overflow:visible;gap:6px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px}
+ #home .top .sp{flex:1}
+ .rel{flex:1;min-width:0}#subPick{width:100%;justify-content:space-between;min-width:0}#subName{max-width:none;flex:1;text-align:start}
+ .moreBtn{display:inline-flex}
+ .more{display:none;position:fixed;top:calc(58px + env(safe-area-inset-top));inset-inline:10px;background:var(--solid);border:1px solid var(--line);border-radius:18px;padding:12px;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;z-index:40;box-shadow:var(--shadow)}
+ .more.open{display:flex}
+ .top .more .btn:not(.ic) span:not(.keep){display:inline}.top .more #zTxt{display:inline}
+ #board .more{top:calc(112px + env(safe-area-inset-top));background:#fffdf5;color:#222;border-color:#ddd}
+ .botbar{position:fixed;bottom:0;inset-inline:0;display:flex;justify-content:space-around;align-items:center;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:var(--top);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--line);z-index:12}
+ .botbar .btn{padding:8px 11px}.botbar .nav input{width:50px}
+ #reader .main{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
+ .pnl{bottom:calc(62px + env(safe-area-inset-bottom))!important;height:60%!important}
+ .thumbs{top:0;bottom:calc(62px + env(safe-area-inset-bottom));inset-block:0 calc(62px + env(safe-area-inset-bottom))}
+ #board .top{flex-wrap:wrap;row-gap:6px}#board .top .btool{flex-wrap:wrap;margin:0!important;width:100%;gap:6px}
+ #board .top b{flex:1}
+ .bask{padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+ .stage{padding:8px}
+}
+@media(display-mode:standalone){body{user-select:none;-webkit-user-select:none}.msgs,.md,.m,textarea,input{user-select:text;-webkit-user-select:text}}
 </style>
 </head>
 <body>
@@ -158,12 +190,12 @@ h2.sec{font-size:20px;margin:6px 0 14px}
  <div class="top">
   <div class="logo"><span class="lg" id="logoIc"><i class="fa-solid fa-star"></i></span><span class="t" data-i="appname"></span></div>
   <div class="sp"></div>
-  <select class="vsel btn sm" style="max-width:170px;background:var(--card2)"></select>
+  <button class="btn sm hide" id="instBtn"><i class="fa-solid fa-download"></i> <span data-i="install"></span></button>
   <button class="btn sm" id="hBoard"><i class="fa-solid fa-chalkboard-user"></i> <span data-i="board"></span></button>
   <button class="btn ic themeBtn" title="Theme"><i class="fa-solid fa-circle-half-stroke"></i></button><button class="btn ic custBtn" title="Customize"><i class="fa-solid fa-palette"></i></button><button class="btn ic" id="keyBtn" title="Gemini"><i class="fa-solid fa-gear"></i></button>
-  <button class="btn sm" id="langBtn"><i class="fa-solid fa-globe"></i> <span id="langTxt" class="keep"></span></button>
+  <button class="btn sm" id="langBtn"><i class="fa-solid fa-globe"></i> <span id="langTxt"></span></button>
  </div>
- <div class="wrap">
+ <div class="scroller"><div class="wrap">
   <div class="hero">
    <svg class="mascot" viewBox="0 0 100 100"><use href="#star"/></svg>
    <div style="flex:1;min-width:240px">
@@ -181,7 +213,7 @@ h2.sec{font-size:20px;margin:6px 0 14px}
    <div style="font-size:46px">📥</div>
    <h3 data-i="emptyT"></h3><p data-i="emptyP"></p>
   </div>
- </div>
+ </div></div>
 </section>
 
 <!-- READER -->
@@ -192,20 +224,25 @@ h2.sec{font-size:20px;margin:6px 0 14px}
    <button class="btn" id="subPick"><i class="fa-solid fa-book-open"></i> <b id="subName" class="keep"></b> <i class="fa-solid fa-chevron-down" style="font-size:11px"></i></button>
    <div id="subDD" class="dd hide"></div>
   </div>
-  <button class="btn ic" id="tgThumbs" title="Pages"><i class="fa-solid fa-table-cells-large"></i></button>
-  <div class="nav">
-   <button class="btn ic" id="pPrev">‹</button>
-   <input id="pNum" type="number" min="1" inputmode="numeric"><span id="pTot" style="color:var(--mut)"></span>
-   <button class="btn ic" id="pNext">›</button>
+  <div class="botbar">
+   <button class="btn ic" id="tgThumbs" title="Pages"><i class="fa-solid fa-table-cells-large"></i></button>
+   <div class="nav">
+    <button class="btn ic" id="pPrev">‹</button>
+    <input id="pNum" type="number" min="1" inputmode="numeric"><span id="pTot" style="color:var(--mut)"></span>
+    <button class="btn ic" id="pNext">›</button>
+   </div>
+   <button class="btn ic" id="bm" title="★">☆</button>
+   <button class="btn sm" id="rBoard"><i class="fa-solid fa-chalkboard-user"></i> <span data-i="board"></span></button>
+   <button class="btn ic" id="tgPanel"><i class="fa-solid fa-robot"></i></button>
   </div>
   <div class="sp"></div>
-  <button class="btn ic" id="zOut">−</button><span id="zTxt" style="min-width:44px;text-align:center"></span><button class="btn ic" id="zIn">+</button>
-  <button class="btn ic" id="zFit"><i class="fa-solid fa-expand"></i></button>
-  <button class="btn sm" id="enh"><i class="fa-solid fa-wand-magic-sparkles"></i> <span data-i="enhance"></span></button>
-  <button class="btn ic" id="bm" title="★">☆</button>
-  <button class="btn sm" id="rBoard"><i class="fa-solid fa-chalkboard-user"></i> <span data-i="board"></span></button>
-  <button class="btn ic" id="tgPanel"><i class="fa-solid fa-robot"></i></button>
-  <button class="btn ic themeBtn" title="Theme"><i class="fa-solid fa-circle-half-stroke"></i></button><button class="btn ic custBtn" title="Customize"><i class="fa-solid fa-palette"></i></button><button class="btn ic" id="rLang"><i class="fa-solid fa-globe"></i></button>
+  <button class="btn ic moreBtn" data-more="moreMenu"><i class="fa-solid fa-ellipsis-vertical"></i></button>
+  <div class="more" id="moreMenu">
+   <button class="btn ic" id="zOut">−</button><span id="zTxt" style="min-width:44px;text-align:center"></span><button class="btn ic" id="zIn">+</button>
+   <button class="btn ic" id="zFit" title="Fit"><i class="fa-solid fa-expand"></i></button>
+   <button class="btn sm" id="enh"><i class="fa-solid fa-wand-magic-sparkles"></i> <span data-i="enhance"></span></button>
+   <button class="btn ic themeBtn" title="Theme"><i class="fa-solid fa-circle-half-stroke"></i></button><button class="btn ic custBtn" title="Customize"><i class="fa-solid fa-palette"></i></button><button class="btn ic" id="rLang"><i class="fa-solid fa-globe"></i></button>
+  </div>
  </div>
  <div class="main">
   <aside class="thumbs" id="thumbs"></aside>
@@ -241,11 +278,11 @@ h2.sec{font-size:20px;margin:6px 0 14px}
    <button class="btn ic" data-tool="hi"><i class="fa-solid fa-highlighter"></i></button>
    <button class="btn ic" data-tool="er"><i class="fa-solid fa-eraser"></i></button>
    <span id="sws" class="btool"></span>
-   <input id="bSz" type="range" min="2" max="26" value="4" style="width:90px"><select id="bBg" class="bsel"><option value="grid">شبكة</option><option value="dots">نقاط</option><option value="ruled">مسطر</option><option value="green">سبورة خضراء</option><option value="plain">سادة</option><option value="image">صورة…</option></select><select id="bFont" class="bsel"><option value="hand">خط يد</option><option value="clean">خط واضح</option></select><span title="Speed" style="display:inline-flex;align-items:center;gap:4px;font-size:13px"><i class="fa-solid fa-gauge-high"></i><input id="bSpd" type="range" min="1" max="5" value="3" style="width:70px"></span><input id="bImg" type="file" accept="image/*" class="hide">
+   <button class="btn ic moreBtn" data-more="bMore"><i class="fa-solid fa-sliders"></i></button><span class="more" id="bMore"><input id="bSz" type="range" min="2" max="26" value="4" style="width:90px"><select id="bBg" class="bsel"><option value="grid">شبكة</option><option value="dots">نقاط</option><option value="ruled">مسطر</option><option value="green">سبورة خضراء</option><option value="plain">سادة</option><option value="image">صورة…</option></select><select id="bFont" class="bsel"><option value="hand">خط يد</option><option value="clean">خط واضح</option></select><span title="Speed" style="display:inline-flex;align-items:center;gap:4px;font-size:13px"><i class="fa-solid fa-gauge-high"></i><input id="bSpd" type="range" min="1" max="5" value="3" style="width:70px"></span><input id="bImg" type="file" accept="image/*" class="hide"><select class="vsel bsel"></select></span>
    <button class="btn ic" id="bUndo"><i class="fa-solid fa-rotate-left"></i></button>
    <button class="btn ic" id="bClear"><i class="fa-solid fa-trash"></i></button>
    <button class="btn ic" id="bSave"><i class="fa-solid fa-floppy-disk"></i></button>
-   <button class="btn ic" id="bSpeak"><i class="fa-solid fa-volume-xmark"></i></button><select class="vsel btn sm" style="max-width:150px;color:#222"></select>
+   <button class="btn ic" id="bSpeak"><i class="fa-solid fa-volume-xmark"></i></button>
   </div>
  </div>
  <div class="bwrap" id="bwrap"><canvas id="bc"></canvas></div>
@@ -267,7 +304,7 @@ h2.sec{font-size:20px;margin:6px 0 14px}
 'use strict';
 /* ================= i18n ================= */
 const T={
-ar:{appname:'نوت هاب',board:'السبورة',hello:'أهلاً',heroSub:'مكتبتك الذكية: كتبك بأعلى جودة، وملخصات واختبارات وسبورة تشرح لك بالصوت والرسم.',addOne:'إضافة مادة (PDF)',addBundle:'إضافة باقة المواد',mySubjects:'موادي',emptyT:'لا توجد مواد بعد',emptyP:'اضغط «إضافة باقة المواد» واختر كل ملفات الـ PDF مرة واحدة، أو اسحبها وأفلتها هنا.',
+ar:{appname:'نوت هاب',install:'تثبيت',iosHelp:'لتثبيت التطبيق على الآيفون: اضغط زر المشاركة في Safari ثم اختر «إضافة إلى الشاشة الرئيسية».',busy:'الذكاء الاصطناعي مشغول الآن، حاول بعد ثواني.',board:'السبورة',hello:'أهلاً',heroSub:'مكتبتك الذكية: كتبك بأعلى جودة، وملخصات واختبارات وسبورة تشرح لك بالصوت والرسم.',addOne:'إضافة مادة (PDF)',addBundle:'إضافة باقة المواد',mySubjects:'موادي',emptyT:'لا توجد مواد بعد',emptyP:'اضغط «إضافة باقة المواد» واختر كل ملفات الـ PDF مرة واحدة، أو اسحبها وأفلتها هنا.',
 enhance:'تحسين',loading:'جاري التحميل…',tAsk:'اسأل',tSum:'ملخص',tQuiz:'اختبار',tCards:'بطاقات',scope:'النطاق:',cur:'الصفحة الحالية',rng:'من صفحة إلى صفحة',
 mkSum:'لخّص',mkShort:'نقاط سريعة',mkVocab:'مفردات وقواعد',save:'حفظ',copy:'نسخ',saved:'ملخصاتي المحفوظة',mkQuiz:'اعمل اختبار',mkCards:'اعمل بطاقات مراجعة',explain:'اشرح',
 askPh:'اسأل أي شيء عن الصفحة…',boardPh:'اكتب ما تريد أن تشرحه السبورة…',ask1:'اشرح لي الصفحة',ask2:'بسّطها أكتر',ask3:'اديني أمثلة',ask4:'ترجم الكلمات للعربي',ask5:'اشرح على السبورة',
@@ -276,7 +313,7 @@ noAI:'ميزة الذكاء الاصطناعي تعمل عند فتح التطب
 imp:'جاري إضافة',done:'تمت الإضافة',notPdf:'هذا الملف ليس PDF',score:'نتيجتك',next:'التالي',again:'مرة أخرى',tapFlip:'اضغط لقلب البطاقة',cleared:'مسح السبورة؟',
 saved2:'تم الحفظ',copied:'تم النسخ',opening:'جاري فتح المادة…',maxPages:'سيتم استخدام أول 8 صفحات من النطاق',pg:'صفحة',dropHere:'أفلت ملفات PDF هنا',
 storeWarn:'الملفات محفوظة على جهازك. لو مسحت بيانات المتصفح أضفها مرة أخرى.'},
-en:{appname:'NoteHub',board:'Whiteboard',hello:'Hello',heroSub:'Your smart library: books in top quality, with summaries, quizzes and a whiteboard that explains with voice and drawing.',addOne:'Add subject (PDF)',addBundle:'Add subjects bundle',mySubjects:'My subjects',emptyT:'No subjects yet',emptyP:'Tap “Add subjects bundle” and pick all your PDFs at once, or drag & drop them here.',
+en:{appname:'NoteHub',install:'Install',iosHelp:'On iPhone: tap Share in Safari, then “Add to Home Screen”.',busy:'The AI is busy right now, try again in a few seconds.',board:'Whiteboard',hello:'Hello',heroSub:'Your smart library: books in top quality, with summaries, quizzes and a whiteboard that explains with voice and drawing.',addOne:'Add subject (PDF)',addBundle:'Add subjects bundle',mySubjects:'My subjects',emptyT:'No subjects yet',emptyP:'Tap “Add subjects bundle” and pick all your PDFs at once, or drag & drop them here.',
 enhance:'Enhance',loading:'Loading…',tAsk:'Ask',tSum:'Summary',tQuiz:'Quiz',tCards:'Cards',scope:'Scope:',cur:'Current page',rng:'Page range',
 mkSum:'Summarize',mkShort:'Quick points',mkVocab:'Vocab & rules',save:'Save',copy:'Copy',saved:'My saved summaries',mkQuiz:'Make a quiz',mkCards:'Make flashcards',explain:'Explain',
 askPh:'Ask anything about this page…',boardPh:'Type what the board should explain…',ask1:'Explain this page',ask2:'Simplify it',ask3:'Give me examples',ask4:'Translate the words',ask5:'Explain on the board',
@@ -364,7 +401,7 @@ $('#nameTxt').onclick=async()=>{const n=await askText(t('yourName'),prefs.name);
 function setLang(l){lang=l;prefs.lang=l;savePrefs();applyLang()}
 $('#langBtn').onclick=()=>setLang(lang==='ar'?'en':'ar');$('#rLang').onclick=()=>setLang(lang==='ar'?'en':'ar');
 /* ================= READER ================= */
-let cur=null,page=1,zoom=1,fitMode='width',rtok=0,thumbObs=null;
+let cur=null,page=1,zoom=1,fitMode='page',rtok=0,thumbObs=null;
 function show(v){['home','reader','board'].forEach(x=>$('#'+x).classList.toggle('hide',x!==v))}
 async function openSubject(id,p){toast(t('opening'),0);const meta=await dbGet('subjects',id),blob=meta?.remote?null:await dbGet('files',id);
  if(!meta||(!blob&&!meta.remote)){toast('⚠️');return}if(cur?.doc)cur.doc.destroy();
@@ -423,7 +460,7 @@ async function ai(prompt,{nums,json,onText,history,noImg}={}){const s=await getA
   if(onText)opts.onText=o=>onText(o.text);opts.cache=false;const full=sys(nums||[page])+'\n\n';
   const input=history?[...history.slice(0,-1),{role:'user',content:full+history.at(-1).content}]:full+prompt;
   return json?await s.json(input,opts):(await s(input,opts)).text}
- catch(e){console.error(e);if(e?.code==='bad_key'){toast(lang==='ar'?'مفتاح Gemini غير صحيح، عدّله من ⚙️':'Invalid Gemini key (see ⚙️)',5000);openKeyDialog()}else if(e?.code!=='not_granted')toast(t('aiErr')+' ('+(e?.code||'?')+') '+String(e?.message||'').slice(0,90),7000);else toast(t('noAI'),4000);return null}}
+ catch(e){console.error(e);if(e?.code==='busy'){toast(t('busy'),5000)}else if(e?.code==='bad_key'){toast(lang==='ar'?'مفتاح Gemini غير صحيح، عدّله من ⚙️':'Invalid Gemini key (see ⚙️)',5000);openKeyDialog()}else if(e?.code!=='not_granted')toast(t('aiErr')+' ('+(e?.code||'?')+') '+String(e?.message||'').slice(0,90),7000);else toast(t('noAI'),4000);return null}}
 /* tabs */
 $$('.tabs button').forEach(b=>b.onclick=()=>{$$('.tabs button').forEach(x=>x.classList.toggle('on',x===b));['Ask','Sum','Quiz','Cards'].forEach(n=>$('#tp'+n).classList.toggle('hide',n.toLowerCase()!==b.dataset.tab));$('#askBar').classList.toggle('hide',b.dataset.tab!=='ask')});
 /* chat */
@@ -476,7 +513,8 @@ const otherVoice=l=>VOICES.filter(v=>new RegExp('^'+l,'i').test(v.lang)).sort((a
 function fillVsel(){$$('.vsel').forEach(sel=>{const keep=prefs.voice||'auto';sel.innerHTML='<option value="auto">🔊 '+(lang==='ar'?'الصوت: تلقائي':'Voice: auto')+'</option>'+arVoices().map(v=>`<option value="b:${esc(v.name)}">${esc(v.name.replace(/Microsoft |Online |\(Natural\)|Google /g,'').trim())} · ${v.lang}</option>`).join('')+'<option value="claude">Claude</option>';sel.value=keep;if(sel.value!==keep)sel.value='auto'})}
 function loadVoices(){VOICES=window.speechSynthesis?speechSynthesis.getVoices():[];fillVsel()}
 if(window.speechSynthesis){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
-$$('.vsel').forEach(s=>s.onchange=()=>{prefs.voice=s.value;savePrefs();fillVsel();speak(lang==='ar'?'طيب يا بطل، تعالى نشوف الدرس مع بعض.':'Okay champ, let us look at the lesson.')});
+function bindVsel(s){s.onchange=()=>{prefs.voice=s.value;savePrefs();fillVsel();speak(lang==='ar'?'طيب يا بطل، تعالى نشوف الدرس مع بعض.':'Okay champ, let us look at the lesson.')}}
+$$('.vsel').forEach(bindVsel);
 function pickAr(){const v=prefs.voice||'auto';if(v.startsWith('b:'))return VOICES.find(x=>x.name===v.slice(2))||arVoices()[0];return arVoices()[0]}
 function speak(txt){stopSpeak();const clean=String(txt).replace(/[#*•_`]/g,' ').replace(/^\s*-\s+/gm,'').replace(/\s+/g,' ').trim();if(!clean)return;
  const ar=pickAr(),useClaude=prefs.voice==='claude'||(!ar&&TTS);
@@ -548,7 +586,7 @@ const ACCENTS=['#5b8cff','#8b5cf6','#ec4899','#f59e0b','#10b981','#06b6d4','#ef4
 const ICONS_FA=['star','graduation-cap','book-open','rocket','lightbulb','bolt','brain','pen-nib','atom','flask'];
 function hexHue(hex){const n=parseInt(hex.slice(1),16),r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let hh=0;if(d){hh=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4}return(hh*60+360)%360}
 const mq=window.matchMedia?matchMedia('(prefers-color-scheme: dark)'):null;
-function applyTheme(){const th=prefs.theme||'auto',eff=th==='auto'?(mq&&mq.matches?'dark':'light'):th;document.documentElement.dataset.theme=eff;
+function applyTheme(){const th=prefs.theme||'auto',eff=th==='auto'?(mq&&mq.matches?'dark':'light'):th;document.documentElement.dataset.theme=eff;{const m=document.querySelector('meta[name=theme-color]');if(m)m.content=eff==='dark'?'#070d22':'#eef2fb'}
  $$('.themeBtn i').forEach(i=>i.className='fa-solid '+(th==='auto'?'fa-circle-half-stroke':th==='light'?'fa-sun':'fa-moon'))}
 mq&&mq.addEventListener&&mq.addEventListener('change',applyTheme);
 function applyAccent(){const a=prefs.accent||ACCENTS[0],r=document.documentElement.style;r.setProperty('--acc',a);r.setProperty('--acc2','hsl('+((hexHue(a)+45)%360)+' 78% 62%)')}
@@ -559,9 +597,10 @@ function openCustom(){const ar=lang==='ar',o=document.createElement('div');o.cla
  o.innerHTML=`<div class="dlg"><b style="font-size:18px"><i class="fa-solid fa-palette"></i> ${ar?'تخصيص المظهر':'Customize'}</b>
  <p style="margin:12px 0 6px;color:var(--mut)">${ar?'الإضاءة':'Theme'}</p><div class="seg" id="cTh"><button data-v="auto"><i class="fa-solid fa-circle-half-stroke"></i> ${ar?'تلقائي':'Auto'}</button><button data-v="light"><i class="fa-solid fa-sun"></i> ${ar?'نهاري':'Light'}</button><button data-v="dark"><i class="fa-solid fa-moon"></i> ${ar?'ليلي':'Dark'}</button></div>
  <p style="margin:14px 0 6px;color:var(--mut)">${ar?'اللون المميز':'Accent color'}</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center" id="cAc"></div>
+ <p style="margin:14px 0 6px;color:var(--mut)">${ar?'صوت القراءة':'Reading voice'}</p><select class="vsel bsel" style="max-width:100%;width:100%"></select>
  <p style="margin:14px 0 6px;color:var(--mut)">${ar?'أيقونة التطبيق':'App icon'}</p><div style="display:flex;gap:8px;flex-wrap:wrap" id="cIc"></div>
  <div style="display:flex;gap:8px;justify-content:space-between;margin-top:18px"><button class="btn sm" data-r>${ar?'استرجاع الافتراضي':'Reset'}</button><button class="btn pri sm" data-o>${t('ok')}</button></div></div>`;
- document.body.appendChild(o);
+ document.body.appendChild(o);const vs=o.querySelector('.vsel');bindVsel(vs);fillVsel();
  const draw=()=>{o.querySelectorAll('#cTh button').forEach(b=>b.classList.toggle('on',b.dataset.v===(prefs.theme||'auto')));
   const ac=o.querySelector('#cAc');ac.innerHTML='';ACCENTS.forEach(c=>{const b=document.createElement('button');b.className='cust-sw'+((prefs.accent||ACCENTS[0])===c?' on':'');b.style.background=c;b.onclick=()=>{prefs.accent=c;savePrefs();applyAccent();draw()};ac.appendChild(b)});
   const ci=document.createElement('input');ci.type='color';ci.value=prefs.accent||ACCENTS[0];ci.style.cssText='width:38px;height:34px;border:0;background:none;padding:0';ci.oninput=()=>{prefs.accent=ci.value;savePrefs();applyAccent()};ac.appendChild(ci);
@@ -584,23 +623,42 @@ $('#bImg').onchange=e=>{const f=e.target.files[0];if(!f)return;if(bgImg)URL.revo
 $('#bFont').onchange=e=>{prefs.bfont=e.target.value;savePrefs();redraw()};$('#bFont').value=prefs.bfont||'hand';
 $('#bSpd').oninput=e=>{prefs.bspd=+e.target.value;savePrefs()};$('#bSpd').value=prefs.bspd||3;
 applyLook();
+
+/* ================= app feel: menus, install, service worker ================= */
+$$('.moreBtn').forEach(b=>b.onclick=e=>{e.stopPropagation();const m=document.getElementById(b.dataset.more);const o=m.classList.contains('open');$$('.more.open').forEach(x=>x.classList.remove('open'));if(!o)m.classList.add('open')});
+document.addEventListener('click',e=>{if(!e.target.closest('.more'))$$('.more.open').forEach(x=>x.classList.remove('open'))});
+let dip=null;const isStandalone=()=>(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;if(!isStandalone())$('#instBtn').classList.remove('hide')});
+addEventListener('appinstalled',()=>$('#instBtn').classList.add('hide'));
+if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!isStandalone())$('#instBtn').classList.remove('hide');
+$('#instBtn').onclick=async()=>{if(dip){dip.prompt();try{await dip.userChoice}catch(e){}dip=null;$('#instBtn').classList.add('hide')}else{const o=document.createElement('div');o.className='ov';o.innerHTML=`<div class="dlg"><p style="line-height:1.9">${esc(t('iosHelp'))}</p><div style="text-align:end"><button class="btn pri sm">${t('ok')}</button></div></div>`;document.body.appendChild(o);o.querySelector('button').onclick=()=>o.remove()}};
+try{if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 /* ================= hosted library + Gemini ================= */
 async function loadRemote(){try{const r=await fetch('books/books.json',{cache:'no-cache'});if(!r.ok)return 0;const man=await r.json();let i=0;
  for(const b of man){const id='r_'+b.id,ex=await dbGet('subjects',id);i++;await dbPut('subjects',Object.assign({color:COLS[i%COLS.length],last:1,marks:[]},ex||{},{id,remote:true,url:b.file,cover:b.cover,pages:b.pages,size:b.size,icon:b.icon,en:b.en,ar:b.ar,name:b.en,added:i}))}
  return man.length}catch(e){console.warn('no hosted library',e);return 0}}
 function gErr(code,message){return{code,message}}
-function makeGemini(key,model){const base='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model);
+function makeGemini(key,model){
+ const MODELS=[model,'gemini-2.5-flash','gemini-2.5-flash-lite','gemini-flash-lite-latest'].filter((m,i,a)=>m&&a.indexOf(m)===i);
+ const baseOf=m=>'https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(m);
  const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.readAsDataURL(b)});
  async function contents(input,o){const ms=typeof input==='string'?[{role:'user',content:input}]:input,out=[];
   for(let i=0;i<ms.length;i++){const parts=[{text:ms[i].content}];if(i===ms.length-1&&o.images?.length)for(const b of o.images)parts.push({inline_data:{mime_type:'image/jpeg',data:await b64(b)}});out.push({role:ms[i].role==='assistant'?'model':'user',parts})}return out}
+ const pick=j=>(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');
  async function call(input,o,json){const body={contents:await contents(input,o),generationConfig:{temperature:.6}};if(json)body.generationConfig.responseMimeType='application/json';
-  const stream=!!o.onText&&!json;const res=await fetch(base+(stream?':streamGenerateContent?alt=sse':':generateContent'),{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':String(key).trim()},body:JSON.stringify(body)});
-  if(!res.ok){let m='';try{m=(await res.json()).error?.message||''}catch(e){}throw gErr(res.status===429?'rate_limited':res.status===400||res.status===401||res.status===403?'bad_key':'http_'+res.status,m)}
-  const pick=j=>(j.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');
-  if(!stream){return pick(await res.json())}
-  const rd=res.body.getReader(),dec=new TextDecoder();let buf='',acc='';
-  for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let k;while((k=buf.indexOf('\n'))>=0){const line=buf.slice(0,k).trim();buf=buf.slice(k+1);if(line.startsWith('data:')){try{acc+=pick(JSON.parse(line.slice(5)));o.onText({text:acc})}catch(e){}}}}
-  return acc}
+  const stream=!!o.onText&&!json,payload=JSON.stringify(body);let last=null;
+  for(let mi=0;mi<MODELS.length;mi++)for(let k=0;k<2;k++){
+   let res;try{res=await fetch(baseOf(MODELS[mi])+(stream?':streamGenerateContent?alt=sse':':generateContent'),{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':String(key).trim()},body:payload})}catch(e){last=gErr('network',String(e));await sleep(700);continue}
+   if(res.ok){if(!stream)return pick(await res.json());
+    const rd=res.body.getReader(),dec=new TextDecoder();let buf='',acc='';
+    for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let q;while((q=buf.indexOf('\n'))>=0){const line=buf.slice(0,q).trim();buf=buf.slice(q+1);if(line.startsWith('data:')){try{acc+=pick(JSON.parse(line.slice(5)));o.onText({text:acc})}catch(e){}}}}
+    return acc}
+   const st=res.status;let m='';try{m=(await res.json()).error?.message||''}catch(e){}
+   if(st===401||st===403||(st===400&&/api key|API_KEY/i.test(m)))throw gErr('bad_key',m);
+   last=gErr(st===429||st>=500?'busy':'http_'+st,m);
+   if(st===429||st>=500){if(k===0){await sleep(900+mi*400);continue}}
+   break}
+  throw last||gErr('busy','')}
  const s=async(input,o={})=>({text:await call(input,o,false)});
  s.json=async(input,o={})=>{const t=await call(input,o,true);try{return JSON.parse(t)}catch(e){const m=t.match(/[\[{][\s\S]*[\]}]/);return m?JSON.parse(m[0]):null}};
  s.limits=async()=>({images:true});return s}
