@@ -453,7 +453,7 @@ async function draw(){const tok=++rtok;if(!cur)return;paint.task?.cancel?.();$('
  try{const pg=await cur.doc.getPage(page);if(tok!==rtok)return;const st=$('#stage');const v1=pg.getViewport({scale:1});
   const fp=$('#reader').classList.contains('focus')?10:32,aw=st.clientWidth-fp,ah=st.clientHeight-fp;const fit=fitMode==='page'?Math.min(aw/v1.width,ah/v1.height):Math.min(aw/v1.width,(aw*1.6)/v1.width);
   const cssW=v1.width*fit*zoom;const dpr=Math.min(window.devicePixelRatio||1,3);
-  const cv=document.createElement('canvas');await paint(pg,cv,cssW,{dpr,ss:1.6,enh:prefs.enh});if(tok!==rtok)return;
+  const cv=document.createElement('canvas');await paint(pg,cv,cssW,{dpr:Math.min(dpr,innerWidth<820?2:3),ss:innerWidth<820?1.25:1.6,enh:prefs.enh});if(tok!==rtok)return;
   const real=$('#cv');real.width=cv.width;real.height=cv.height;real.getContext('2d').drawImage(cv,0,0);real.style.width=cssW+'px';real.style.height=(cssW*cv.height/cv.width)+'px';
   $('#zTxt').textContent=Math.round(zoom*100)+'%'}
  catch(e){if(e?.name!=='RenderingCancelledException')console.error(e)}finally{if(tok===rtok)$('#spin').classList.add('hide')}}
@@ -540,9 +540,10 @@ function range(){if($('#scSel').value==='cur')return[page];let a=+$('#scA').valu
 $('#scSel').onchange=e=>{e.target.dataset.u=e.target.value==='rng'?1:'';$('#scRng').classList.toggle('hide',e.target.value!=='rng')};
 async function pageBlobs(nums){const out=[];for(const n of nums){const pg=await cur.doc.getPage(n);const cv=document.createElement('canvas');await paint(pg,cv,1000,{dpr:1,ss:1,enh:prefs.enh,maxPix:1.6e6});out.push(await new Promise(r=>cv.toBlob(r,'image/jpeg',.78)))}return out}
 function sys(nums){const book=(cur&&nums&&nums.length)?` The attached images are pages ${nums.join(', ')} of the school book "${sname(cur.meta)}". They may be scanned or low quality — read them carefully. Base your answer on the pages and never invent content that is not on them.`:' No book pages are attached: explain the topic from general knowledge for the Egyptian preparatory-school curriculum, simply and accurately.';
- return `You are "Najm" (نجم), a patient, encouraging private tutor for a middle-school student (about 12 years old, Egyptian, first year of preparatory school). Reply in ${LN()}.`+book}
-async function ai(prompt,{nums,json,onText,history,noImg}={}){const s=await getAI();if(!s){if(window.claude)toast(t('noAI'),4000);else openKeyDialog();return null}
- try{const opts={};if(!noImg&&nums?.length){const lim=await s.limits?.();if(!lim||lim.images){opts.images=await pageBlobs(nums)}}
+ return `You are "Najm" (نجم), a patient, encouraging private tutor for a middle-school student (about 12 years old, Egyptian, first year of preparatory school). Reply in ${LN()}.
+HOW YOU TEACH: (1) say the core idea in one simple sentence; (2) give a tiny everyday Egyptian-life analogy or a vivid example; (3) walk through the example FROM THE PAGE step by step; (4) end with one quick check question or an exam tip ("ده بييجي في الامتحان"). Be accurate first — if the page is unclear or you are unsure, say so honestly instead of guessing. Never talk down; keep it short and lively, like a favourite teacher.`+book}
+async function ai(prompt,{nums,json,onText,history,noImg,max}={}){const s=await getAI();if(!s){if(window.claude)toast(t('noAI'),4000);else openKeyDialog();return null}
+ try{const opts={};if(json)opts.think=600;if(max)opts.max=max;if(!noImg&&nums?.length){const lim=await s.limits?.();if(!lim||lim.images){opts.images=await pageBlobs(nums)}}
   if(onText)opts.onText=o=>onText(o.text);opts.cache=false;const full=sys(nums||[page])+'\n\n';
   const input=history?[...history.slice(0,-1),{role:'user',content:full+history.at(-1).content}]:full+prompt;
   return json?await s.json(input,opts):(await s(input,opts)).text}
@@ -591,24 +592,47 @@ $('#doCards').onclick=async()=>{const nums=range();$('#cardsOut').innerHTML=typi
 function runCards(cs){let i=0;const out=$('#cardsOut');const step=()=>{const c=cs[i];out.innerHTML=`<div style="text-align:center;color:var(--mut);font-size:13px">${i+1}/${cs.length} · ${t('tapFlip')}</div><div class="fc"><div><span class="f">${esc(c.front)}</span><span class="b">${esc(c.back)}</span></div></div><div style="display:flex;gap:8px;justify-content:center"><button class="btn sm" id="cp">‹</button><button class="btn sm" id="cn">›</button></div>`;
  out.querySelector('.fc').onclick=e=>e.currentTarget.classList.toggle('flip');$('#cp').onclick=()=>{i=(i-1+cs.length)%cs.length;step()};$('#cn').onclick=()=>{i=(i+1)%cs.length;step()}};step()}
 /* speech */
-function stopSpeak(){try{TTS?.stop()}catch(e){}try{speechSynthesis?.cancel()}catch(e){}}
+function stopSpeak(){gStop();try{TTS?.stop()}catch(e){}try{speechSynthesis?.cancel()}catch(e){}}
+const GV=[['Kore','صوت مصري طبيعي — مدرّسة'],['Charon','صوت مصري طبيعي — مدرّس'],['Aoede','صوت مصري طبيعي — هادئ'],['Puck','صوت مصري طبيعي — حماسي']];
 let VOICES=[];
 const vScore=v=>(/ar[-_]EG/i.test(v.lang)?10:/^ar/i.test(v.lang)?5:0)+(/natural|online/i.test(v.name)?3:0)+(/salma|shakir|hoda|سلمى|شاكر/i.test(v.name)?2:0);
 const arVoices=()=>VOICES.filter(v=>/^ar/i.test(v.lang)).sort((a,b)=>vScore(b)-vScore(a));
 const otherVoice=l=>VOICES.filter(v=>new RegExp('^'+l,'i').test(v.lang)).sort((a,b)=>(/natural|online/i.test(b.name)?1:0)-(/natural|online/i.test(a.name)?1:0))[0];
-function fillVsel(){$$('.vsel').forEach(sel=>{const keep=prefs.voice||'auto';sel.innerHTML='<option value="auto">🔊 '+(lang==='ar'?'الصوت: تلقائي':'Voice: auto')+'</option>'+arVoices().map(v=>`<option value="b:${esc(v.name)}">${esc(v.name.replace(/Microsoft |Online |\(Natural\)|Google /g,'').trim())} · ${v.lang}</option>`).join('')+'<option value="claude">Claude</option>';sel.value=keep;if(sel.value!==keep)sel.value='auto'})}
+function fillVsel(){$$('.vsel').forEach(sel=>{const keep=prefs.voice||'auto';sel.innerHTML='<option value="auto">🔊 '+(lang==='ar'?'الصوت: تلقائي':'Voice: auto')+'</option>'+arVoices().map(v=>`<option value="b:${esc(v.name)}">${esc(v.name.replace(/Microsoft |Online |\(Natural\)|Google /g,'').trim())} · ${v.lang}</option>`).join('')+GV.map(([id,n])=>`<option value="gem:${id}">✨ ${n}</option>`).join('')+(TTS?'<option value="claude">Claude</option>':'');sel.value=keep;if(sel.value!==keep)sel.value='auto'})}
 function loadVoices(){VOICES=window.speechSynthesis?speechSynthesis.getVoices():[];fillVsel()}
 if(window.speechSynthesis){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
 function bindVsel(s){s.onchange=()=>{prefs.voice=s.value;savePrefs();fillVsel();speak(lang==='ar'?'طيب يا بطل، تعالى نشوف الدرس مع بعض.':'Okay champ, let us look at the lesson.')}}
 $$('.vsel').forEach(bindVsel);
 function pickAr(){const v=prefs.voice||'auto';if(v.startsWith('b:'))return VOICES.find(x=>x.name===v.slice(2))||arVoices()[0];return arVoices()[0]}
-function speak(txt,add){if(!add)stopSpeak();const clean=String(txt).replace(/[#*•_`]/g,' ').replace(/^\s*-\s+/gm,'').replace(/\s+/g,' ').trim();if(!clean)return;
+function speakBrowser(txt,add){if(!add)try{speechSynthesis?.cancel()}catch(e){}const clean=String(txt).replace(/[#*•_`]/g,' ').replace(/^\s*-\s+/gm,'').replace(/\s+/g,' ').trim();if(!clean)return;
  const ar=pickAr(),useClaude=prefs.voice==='claude'||(!ar&&TTS);
  if(useClaude&&TTS){TTS.speak(clean.slice(0,1900),{language:/[؀-ۿ]/.test(clean)?'ar':'en'}).catch(()=>{});return}
  if(!window.speechSynthesis)return;const fl=(cur&&/engl|hello/i.test(sname(cur.meta)))?'en':'fr',fv=otherVoice(fl);
  const sentences=clean.split(/(?<=[.!?؟])\s+/).filter(s=>s.trim());
  for(const s of sentences)for(const m of s.matchAll(/[؀-ۿ][؀-ۿ\s،؛:0-9٠-٩]*|[A-Za-zÀ-ÿœŒ][A-Za-zÀ-ÿœŒ\s'’,\-]*/g)){const run=m[0].trim();if(!run)continue;const isAr=/[؀-ۿ]/.test(run);const u=new SpeechSynthesisUtterance(run);const v=isAr?ar:fv;
   if(v){u.voice=v;u.lang=v.lang}else u.lang=isAr?'ar-EG':(fl==='fr'?'fr-FR':'en-US');u.rate=isAr?.93:.8;speechSynthesis.speak(u)}}
+
+/* ===== natural Egyptian voice via Gemini TTS (same key as the AI) ===== */
+let gEp=0,gQ=[],gRun_=false,gCtx=null,gSrc=null,gOff=0,gCache=new Map();
+function gStop(){gEp++;gQ=[];gRun_=false;try{gSrc&&(gSrc.onended=null,gSrc.stop())}catch(e){}gSrc=null;if(gRes){gRes();gRes=null}}
+let gRes=null;
+const gVoice=()=>{const v=prefs.voice||'auto';return v.startsWith('gem:')?v.slice(4):'Kore'};
+const gWanted=()=>{const v=prefs.voice||'auto';return(v==='auto'||v.startsWith('gem:'))&&Date.now()>gOff&&(prefs.gkey||SITEKEY)};
+async function gFetch(text,voice){const ck=voice+'|'+text;if(gCache.has(ck))return gCache.get(ck);const key=String(prefs.gkey||SITEKEY).trim();
+ const instr=/[؀-ۿ]/.test(text)?'Say this in a warm, natural EGYPTIAN Arabic accent (Cairo), like a friendly school teacher talking to a 12-year-old: lively, clear, not robotic, medium pace. Pronounce any French or English words correctly in their own language: ':'Say this in a warm, clear teacher voice, natural pace: ';
+ const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts:[{text:instr+text}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voice}}}}})});
+ if(!r.ok){if(r.status===429||r.status>=500)gOff=Date.now()+45000;throw new Error('tts '+r.status)}
+ const j=await r.json(),b64=j?.candidates?.[0]?.content?.parts?.find(p=>p.inlineData)?.inlineData?.data;if(!b64)throw new Error('tts empty');
+ const bin=atob(b64),n=bin.length>>1,f=new Float32Array(n);for(let i=0;i<n;i++){let v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8);if(v&32768)v-=65536;f[i]=v/32768}
+ if(gCache.size>40)gCache.delete(gCache.keys().next().value);gCache.set(ck,f);return f}
+function gPlay(f,ep){return new Promise(res=>{try{gCtx=gCtx||new(window.AudioContext||window.webkitAudioContext)();gCtx.resume?.();const ab=gCtx.createBuffer(1,f.length,24000);ab.copyToChannel(f,0);const s=gCtx.createBufferSource();s.buffer=ab;s.connect(gCtx.destination);gSrc=s;gRes=res;s.onended=()=>{gRes=null;res()};s.start()}catch(e){res()}})}
+async function gLoop(ep){while(gQ.length&&ep===gEp){const it=gQ.shift();let f;try{f=await it.p}catch(e){if(ep===gEp)speakBrowser(it.text,true);continue}if(ep!==gEp)break;await gPlay(f,ep)}if(ep===gEp)gRun_=false}
+function gAdd(text){const ep=gEp,v=gVoice();try{gCtx=gCtx||new(window.AudioContext||window.webkitAudioContext)();gCtx.resume?.()}catch(e){}
+ const parts=[];for(const s of text.split(/(?<=[.!?؟])\s+/)){const t=s.trim();if(!t)continue;if(parts.length&&(parts.at(-1)+' '+t).length<170)parts[parts.length-1]+=' '+t;else parts.push(t)}
+ for(const p of parts){const it={text:p};it.p=gFetch(p,v);it.p.catch(()=>{});gQ.push(it)}if(!gRun_){gRun_=true;gLoop(ep)}}
+function speak(txt,add){if(!add)stopSpeak();const clean=String(txt).replace(/[#*•_`]/g,' ').replace(/^\s*-\s+/gm,'').replace(/\s+/g,' ').trim();if(!clean)return;
+ if(gWanted()){gAdd(clean.slice(0,2500));return}speakBrowser(clean,true)}
+siteKey();
 /* ================= BOARD ================= */
 const bc=$('#bc'),bx=bc.getContext('2d');let ops=[],tool='pen',color='#1d4ed8',bsize=4,BW=0,BH=0,drawing=null,anim=0;
 const PAL={blue:'#1d4ed8',red:'#dc2626',green:'#15803d',purple:'#7e22ce',black:'#1f2937',orange:'#ea580c'};
@@ -745,7 +769,7 @@ function makeGemini(key,model){
  async function call(input,o,json){const body={contents:await contents(input,o),generationConfig:{temperature:.5,maxOutputTokens:o.max||4096}};if(json)body.generationConfig.responseMimeType='application/json';
   const stream=!!o.onText&&!json,payload=JSON.stringify(body);let last=null;
   for(let mi=0;mi<MODELS.length;mi++)for(let k=0;k<2;k++){
-   let res;try{const bd=JSON.parse(payload);if(/2\.5-flash(?!-lite)/.test(MODELS[mi])&&!noThink[MODELS[mi]])bd.generationConfig.thinkingConfig={thinkingBudget:0};res=await fetch(baseOf(MODELS[mi])+(stream?':streamGenerateContent?alt=sse':':generateContent'),{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':String(key).trim()},body:JSON.stringify(bd)})}catch(e){last=gErr('network',String(e));await sleep(500);continue}
+   let res;try{const bd=JSON.parse(payload);if(/2\.5-flash(?!-lite)/.test(MODELS[mi])&&!noThink[MODELS[mi]])bd.generationConfig.thinkingConfig={thinkingBudget:o.think||0};res=await fetch(baseOf(MODELS[mi])+(stream?':streamGenerateContent?alt=sse':':generateContent'),{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':String(key).trim()},body:JSON.stringify(bd)})}catch(e){last=gErr('network',String(e));await sleep(500);continue}
    if(res.ok){if(!stream)return pick(await res.json());
     const rd=res.body.getReader(),dec=new TextDecoder();let buf='',acc='';
     for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let q;while((q=buf.indexOf('\n'))>=0){const line=buf.slice(0,q).trim();buf=buf.slice(q+1);if(line.startsWith('data:')){try{acc+=pick(JSON.parse(line.slice(5)));o.onText({text:acc})}catch(e){}}}}
